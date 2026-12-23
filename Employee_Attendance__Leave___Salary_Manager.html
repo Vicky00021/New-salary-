@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayTrack — Employee Attendance, Leave & Salary Manager</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    /* Smooth scrollbar and print styles */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+    /* Toast notification animation */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-enter { animation: slideUp 0.25s ease-out forwards; }
+
+    /* Print styling for Salary Slip */
+    @media print {
+      body * { visibility: hidden; }
+      #printable-slip, #printable-slip * { visibility: visible; }
+      #printable-slip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- Top App Header -->
+  <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('dashboard')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+          <i class="fa-solid fa-wallet text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight">PayTrack Pro</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium hidden sm:block">Attendance • Leave • Salary Manager</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Quick Home Button when not on dashboard -->
+        <button id="header-home-btn" onclick="switchView('dashboard')" class="hidden px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-house"></i> <span class="hidden sm:inline">Home</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" title="Toggle Light/Dark Mode" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-amber-400 transition">
+          <i id="theme-icon" class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
+    <!-- Dynamic Views Rendered Here -->
+    <div id="app-content"></div>
+  </main>
+
+  <!-- Custom Modal Dialog (replaces alert/confirm) -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Confirm Action</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="text-sm text-slate-600 dark:text-slate-300"></div>
+      <div id="modal-actions" class="flex justify-end gap-2 pt-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
+
+  <!-- Application Script -->
+  <script>
+    /*************************************************************************
+     * 1. DEFAULT DATA & STATE MANAGEMENT (localStorage)
+     *************************************************************************/
+    const STORAGE_KEY = 'paytrack_app_data_v1';
+
+    const EARNING_FIELDS = [
+      { key: 'basic', label: 'Basic' },
+      { key: 'hra', label: 'HRA' },
+      { key: 'conveyance', label: 'Conveyance' },
+      { key: 'medicalAllowance', label: 'Medical Allowance' },
+      { key: 'lta', label: 'LTA' },
+      { key: 'flexyAllowance', label: 'Flexy Allowance' },
+      { key: 'telephoneExpense', label: 'Telephone Expense' },
+      { key: 'mediclaimReimbursement', label: 'Mediclaim Reimbursement' }
+    ];
+
+    const DEDUCTION_FIELDS = [
+      { key: 'pf', label: 'PF' },
+      { key: 'esic', label: 'ESIC' },
+      { key: 'professionalTax', label: 'Professional Tax' },
+      { key: 'labourWelfareFund', label: 'Labour Welfare Fund' },
+      { key: 'tds', label: 'TDS' },
+      { key: 'foodDeduction', label: 'Food Deduction' },
+      { key: 'advanceSalary', label: 'Advance Salary' },
+      { key: 'loanDeduction', label: 'Loan Deduction' },
+      { key: 'otherDeduction', label: 'Other Deduction' }
+    ];
+
+    function getCurrentYearMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getDefaultData() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const ym = `${y}-${m}`;
+
+      // Pre-fill sample attendance for the current month up to today
+      const attendance = {};
+      const todayDate = now.getDate();
+      for (let d = 1; d <= todayDate; d++) {
+        const dt = new Date(y, now.getMonth(), d);
+        const dayOfWeek = dt.getDay();
+        const iso = `${y}-${m}-${String(d).padStart(2, '0')}`;
+        if (dayOfWeek === 0) {
+          attendance[iso] = { status: 'WO', inTime: '', outTime: '', note: 'Sunday Weekly Off' };
+        } else if (d === 5) {
+          attendance[iso] = { status: 'CL', inTime: '', outTime: '', note: 'Personal family work' };
+        } else if (d === 12) {
+          attendance[iso] = { status: 'HD', inTime: '09:30', outTime: '13:30', note: 'Half day - dentist' };
+        } else {
+          attendance[iso] = { status: 'P', inTime: '09:25', outTime: '18:35', note: '' };
+        }
+      }
+
+      return {
+        theme: 'light',
+        company: {
+          name: 'Apex Tech Solutions Pvt. Ltd.',
+          address: 'Plot 42, Sector 18, Gurugram, Haryana - 122015, India',
+          logo: '' // base64 image string
+        },
+        employee: {
+          name: 'Rajesh Sharma',
+          id: 'EMP-1048',
+          designation: 'Senior Software Engineer',
+          department: 'Engineering & Product',
+          dateOfJoining: '2023-04-15',
+          location: 'Gurugram, Haryana',
+          bankName: 'HDFC Bank Ltd.',
+          accountNumber: '50100482913456',
+          ifscCode: 'HDFC0001234',
+          paymentMode: 'Bank'
+        },
+        leaveConfig: {
+          annualCL: 12
+        },
+        leaves: [
+          {
+            id: 'lv-1',
+            date: `${y}-${m}-05`,
+            type: 'CL',
+            reason: 'Personal family function',
+            status: 'Approved'
+          },
+          {
+            id: 'lv-2',
+            date: `${y}-08-19`,
+            type: 'CL',
+            reason: 'Home maintenance work',
+            status: 'Approved'
+          },
+          {
+            id: 'lv-3',
+            date: `${y}-05-11`,
+            type: 'SL',
+            reason: 'Seasonal fever & rest',
+            status: 'Approved'
+          }
+        ],
+        holidays: [
+          { id: 'h-1', date: `${y}-01-26`, name: 'Republic Day', type: 'National' },
+          { id: 'h-2', date: `${y}-03-04`, name: 'Holi', type: 'National' },
+          { id: 'h-3', date: `${y}-08-15`, name: 'Independence Day', type: 'National' },
+          { id: 'h-4', date: `${y}-10-02`, name: 'Gandhi Jayanti', type: 'National' },
+          { id: 'h-5', date: `${y}-11-08`, name: 'Diwali', type: 'National' },
+          { id: 'h-6', date: `${y}-12-25`, name: 'Christmas Day', type: 'Company' },
+          { id: 'h-7', date: `${y}-05-01`, name: 'Foundation Day', type: 'Optional' }
+        ],
+        attendance,
+        defaultSalary: {
+          earnings: {
+            basic: 30000,
+            hra: 15000,
+            conveyance: 2500,
+            medicalAllowance: 2000,
+            lta: 2500,
+            flexyAllowance: 4000,
+            telephoneExpense: 1000,
+            mediclaimReimbursement: 1500
+          },
+          deductions: {
+            pf: 1800,
+            esic: 0,
+            professionalTax: 200,
+            labourWelfareFund: 31,
+            tds: 1500,
+            foodDeduction: 600,
+            advanceSalary: 0,
+            loanDeduction: 0,
+            otherDeduction: 0
+          }
+        },
+        monthlySalaries: {
+          // overrides keyed by YYYY-MM
+        }
+      };
+    }
+
+    let state = {
+      data: loadData(),
+      currentView: 'dashboard', // dashboard | attendance | holidays | leaves | employee | salary | settings
+      selectedMonth: getCurrentYearMonth(),
+      attendanceViewMode: 'calendar', // calendar | list
+      maskAccount: true,
+      selectedDayForEdit: null,
+      settingsTab: 'employee' // employee | salary | company | leave | backup
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultData();
+        const parsed = JSON.parse(raw);
+        return { ...getDefaultData(), ...parsed };
+      } catch (e) {
+        console.error('Error loading data:', e);
+        return getDefaultData();
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+      } catch (e) {
+        showToast('Storage limit reached or error saving data.', 'error');
+      }
+    }
+
+    /*************************************************************************
+     * 2. UTILITY FUNCTIONS (Indian Formatting, Dates, Toasts, Modals)
+     *************************************************************************/
+    function formatINR(amount) {
+      const num = Number(amount) || 0;
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0
+      }).format(num);
+    }
+
+    function formatMonthLabel(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      return new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    }
+
+    function formatDateShort(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function getDaysInMonth(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      return new Date(y, m, 0).getDate();
+    }
+
+    function maskAccNumber(acc) {
+      if (!acc) return '—';
+      const str = String(acc);
+      if (str.length <= 4) return str;
+      return 'XXXX-XXXX-' + str.slice(-4);
+    }
+
+    function applyTheme() {
+      const isDark = state.data.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      const icon = document.getElementById('theme-icon');
+      if (icon) {
+        icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      }
+    }
+
+    function toggleTheme() {
+      state.data.theme = state.data.theme === 'dark' ? 'light' : 'dark';
+      saveData();
+      applyTheme();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+          ? 'bg-indigo-600 text-white'
+          : 'bg-emerald-600 text-white';
+      const icon = type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check';
+
+      toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium toast-enter`;
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2800);
+    }
+
+    function openModal(title, bodyHTML, actionsHTML) {
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-body').innerHTML = bodyHTML;
+      document.getElementById('modal-actions').innerHTML = actionsHTML;
+      const modal = document.getElementById('custom-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /*************************************************************************
+     * 3. CALCULATIONS (Attendance Summary, CL Balance, Salary Math)
+     *************************************************************************/
+    function getHolidayByDate(iso) {
+      return state.data.holidays.find(h => h.date === iso) || null;
+    }
+
+    function getDayRecord(iso) {
+      if (state.data.attendance[iso]) return state.data.attendance[iso];
+      const hol = getHolidayByDate(iso);
+      if (hol) return { status: 'NH', inTime: '', outTime: '', note: hol.name };
+      const [y, m, d] = iso.split('-').map(Number);
+      const dayOfWeek = new Date(y, m - 1, d).getDay();
+      if (dayOfWeek === 0) return { status: 'WO', inTime: '', outTime: '', note: 'Weekly Off' };
+      return { status: '', inTime: '', outTime: '', note: '' };
+    }
+
+    function getMonthlyStats(ym) {
+      const daysInMonth = getDaysInMonth(ym);
+      let present = 0, absent = 0, leaves = 0, halfDay = 0, holidays = 0, weeklyOff = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${ym}-${String(d).padStart(2, '0')}`;
+        const rec = getDayRecord(iso);
+        switch (rec.status) {
+          case 'P': present++; break;
+          case 'A': absent++; break;
+          case 'CL':
+          case 'SL':
+          case 'PL': leaves++; break;
+          case 'HD': halfDay++; break;
+          case 'NH': holidays++; break;
+          case 'WO': weeklyOff++; break;
+        }
+      }
+
+      const workingDays = daysInMonth - weeklyOff - holidays;
+      // Payable days = Present + HalfDay*0.5 + Paid Leaves + Holidays + Weekly Off
+      const payableDays = present + (halfDay * 0.5) + leaves + holidays + weeklyOff;
+
+      return {
+        daysInMonth,
+        workingDays: Math.max(0, workingDays),
+        present,
+        absent,
+        leaves,
+        halfDay,
+        holidays,
+        weeklyOff,
+        payableDays: Math.min(daysInMonth, payableDays)
+      };
+    }
+
+    function getCLSummary() {
+      const annualCL = Number(state.data.leaveConfig.annualCL) || 0;
+      const usedFromLog = state.data.leaves.filter(l => l.type === 'CL' && l.status !== 'Rejected').length;
+      const remaining = Math.max(0, annualCL - usedFromLog);
+      return { annualCL, usedCL: usedFromLog, remainingCL: remaining };
+    }
+
+    function getSalaryDataForMonth(ym) {
+      const saved = state.data.monthlySalaries[ym];
+      const stats = getMonthlyStats(ym);
+      const baseEarnings = saved ? { ...state.data.defaultSalary.earnings, ...saved.earnings } : { ...state.data.defaultSalary.earnings };
+      const baseDeductions = saved ? { ...state.data.defaultSalary.deductions, ...saved.deductions } : { ...state.data.defaultSalary.deductions };
+      const payableDays = (saved && saved.payableDays !== undefined) ? Number(saved.payableDays) : stats.payableDays;
+      const totalDays = stats.daysInMonth;
+      const proRataMode = saved ? Boolean(saved.proRataMode) : false;
+
+      let grossEarnings = 0;
+      EARNING_FIELDS.forEach(f => {
+        const val = Number(baseEarnings[f.key]) || 0;
+        grossEarnings += proRataMode ? Math.round((val / totalDays) * payableDays) : val;
+      });
+
+      let totalDeductions = 0;
+      DEDUCTION_FIELDS.forEach(f => {
+        totalDeductions += Number(baseDeductions[f.key]) || 0;
+      });
+
+      const netSalary = Math.max(0, grossEarnings - totalDeductions);
+
+      return {
+        earnings: baseEarnings,
+        deductions: baseDeductions,
+        payableDays,
+        totalDays,
+        proRataMode,
+        grossEarnings,
+        totalDeductions,
+        netSalary
+      };
+    }
+
+    /*************************************************************************
+     * 4. NAVIGATION & ROUTER
+     *************************************************************************/
+    function switchView(view) {
+      state.currentView = view;
+      const homeBtn = document.getElementById('header-home-btn');
+      if (homeBtn) {
+        homeBtn.classList.toggle('hidden', view === 'dashboard');
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function changeMonth(newMonth) {
+      if (!newMonth) return;
+      state.selectedMonth = newMonth;
+      render();
+    }
+
+    function render() {
+      const root = document.getElementById('app-content');
+      if (!root) return;
+
+      switch (state.currentView) {
+        case 'dashboard': root.innerHTML = renderDashboard(); break;
+        case 'attendance': root.innerHTML = renderAttendance(); break;
+        case 'holidays': root.innerHTML = renderHolidays(); break;
+        case 'leaves': root.innerHTML = renderLeaves(); break;
+        case 'employee': root.innerHTML = renderEmployee(); break;
+        case 'salary': root.innerHTML = renderSalary(); break;
+        case 'settings': root.innerHTML = renderSettings(); break;
+        default: root.innerHTML = renderDashboard();
+      }
+    }
+
+    /*************************************************************************
+     * 5. VIEW: HOME DASHBOARD
+     *************************************************************************/
+    function renderDashboard() {
+      const emp = state.data.employee;
+      const stats = getMonthlyStats(state.selectedMonth);
+      const cl = getCLSummary();
+      const sal = getSalaryDataForMonth(state.selectedMonth);
+
+      const cards = [
+        { id: 'attendance', title: 'Attendance', desc: 'Daily Punch In/Out, Calendar & List view', icon: 'fa-calendar-check', color: 'from-blue-500 to-indigo-600', badge: `${stats.present} Present` },
+        { id: 'holidays', title: 'National Holiday', desc: 'Manage National, Company & Optional holidays', icon: 'fa-flag', color: 'from-orange-500 to-amber-500', badge: `${state.data.holidays.length} Holidays` },
+        { id: 'leaves', title: 'Leave Details', desc: 'CL Balance tracker & editable leave history', icon: 'fa-plane-departure', color: 'from-emerald-500 to-teal-600', badge: `${cl.remainingCL} CL Left` },
+        { id: 'employee', title: 'Employee Details', desc: 'Personal, Designation & Bank info', icon: 'fa-id-card', color: 'from-violet-500 to-purple-600', badge: emp.id },
+        { id: 'salary', title: 'Salary Details', desc: 'Monthly earnings, deductions & Salary Slip', icon: 'fa-file-invoice-dollar', color: 'from-rose-500 to-pink-600', badge: formatINR(sal.netSalary) },
+        { id: 'settings', title: 'Settings', desc: 'Edit Employee, Salary, Logo & Backup data', icon: 'fa-gear', color: 'from-slate-600 to-slate-800', badge: 'Configure' }
+      ];
+
+      return `
+        <div class="space-y-6">
+          <!-- Hero Summary Banner -->
+          <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-500/15 relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-44 h-44 bg-white/10 rounded-full blur-2xl"></div>
+            <div class="absolute -left-10 -bottom-10 w-44 h-44 bg-violet-400/20 rounded-full blur-2xl"></div>
+
+            <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-medium mb-3">
+                  <i class="fa-regular fa-calendar"></i>
+                  <span>${formatMonthLabel(state.selectedMonth)}</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${emp.name}</h2>
+                <p class="text-indigo-100 text-sm mt-1">${emp.designation} • ${emp.department} • ID: <span class="font-semibold text-white">${emp.id}</span></p>
+              </div>
+
+              <!-- Quick Today Punch Buttons -->
+              <div class="flex flex-wrap gap-2.5">
+                <button onclick="quickPunch('in')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-semibold text-sm shadow-lg transition flex items-center gap-2">
+                  <i class="fa-solid fa-right-to-bracket"></i> Punch In
+                </button>
+                <button onclick="quickPunch('out')" class="px-4 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur text-white font-semibold text-sm border border-white/25 transition flex items-center gap-2">
+                  <i class="fa-solid fa-right-from-bracket"></i> Punch Out
+                </button>
+              </div>
+            </div>
+
+            <!-- Summary Metrics -->
+            <div class="relative grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-7">
+              <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+                <p class="text-indigo-100 text-xs font-medium">Present This Month</p>
+                <p class="text-2xl font-bold mt-1">${stats.present} <span class="text-xs font-normal text-indigo-200">/ ${stats.daysInMonth} days</span></p>
+              </div>
+              <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+                <p class="text-indigo-100 text-xs font-medium">Remaining CL Balance</p>
+                <p class="text-2xl font-bold mt-1">${cl.remainingCL} <span class="text-xs font-normal text-indigo-200">/ ${cl.annualCL} CL</span></p>
+              </div>
+              <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+                <p class="text-indigo-100 text-xs font-medium">Payable Days</p>
+                <p class="text-2xl font-bold mt-1">${stats.payableDays} <span class="text-xs font-normal text-indigo-200">days</span></p>
+              </div>
+              <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+                <p class="text-indigo-100 text-xs font-medium">Net Salary Estimate</p>
+                <p class="text-xl sm:text-2xl font-bold mt-1">${formatINR(sal.netSalary)}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6 Clickable Navigation Cards -->
+          <div>
+            <h3 class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Quick Modules</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              ${cards.map(c => `
+                <button onclick="switchView('${c.id}')" class="group text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 rounded-2xl p-5 shadow-sm hover:shadow-xl transition-all duration-200 flex flex-col justify-between gap-4">
+                  <div class="flex items-start justify-between w-full">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${c.color} text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                      <i class="fa-solid ${c.icon} text-xl"></i>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${c.badge}</span>
+                  </div>
+                  <div>
+                    <h4 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">${c.title}</h4>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">${c.desc}</p>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function quickPunch(type) {
+      const today = getTodayISO();
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const existing = state.data.attendance[today] || { status: 'P', inTime: '', outTime: '', note: '' };
+
+      if (type === 'in') {
+        existing.status = 'P';
+        existing.inTime = timeStr;
+        showToast(`Punched In at ${timeStr} for today!`);
+      } else {
+        existing.status = existing.status || 'P';
+        existing.outTime = timeStr;
+        showToast(`Punched Out at ${timeStr} for today!`);
+      }
+      state.data.attendance[today] = existing;
+      saveData();
+      render();
+    }
+
+    /*************************************************************************
+     * 6. VIEW: ATTENDANCE
+     *************************************************************************/
+    const STATUS_BADGES = {
+      P: { label: 'Present', short: 'P', bg: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' },
+      A: { label: 'Absent', short: 'A', bg: 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300 border-rose-200 dark:border-rose-800' },
+      CL: { label: 'CL', short: 'CL', bg: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border-amber-200 dark:border-amber-800' },
+      SL: { label: 'SL', short: 'SL', bg: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border-amber-200 dark:border-amber-800' },
+      PL: { label: 'PL', short: 'PL', bg: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border-amber-200 dark:border-amber-800' },
+      HD: { label: 'Half Day', short: 'HD', bg: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300 border-sky-200 dark:border-sky-800' },
+      WO: { label: 'Week Off', short: 'WO', bg: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700' },
+      NH: { label: 'Holiday', short: 'NH', bg: 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300 border-orange-200 dark:border-orange-800' }
+    };
+
+    function renderAttendance() {
+      const ym = state.selectedMonth;
+      const stats = getMonthlyStats(ym);
+      const [y, m] = ym.split('-').map(Number);
+      const firstDayWeekday = new Date(y, m - 1, 1).getDay(); // 0 = Sun
+      const daysInMonth = stats.daysInMonth;
+
+      let calendarCells = '';
+      for (let i = 0; i < firstDayWeekday; i++) {
+        calendarCells += `<div class="h-20 sm:h-24 rounded-xl bg-slate-100/50 dark:bg-slate-900/40"></div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${ym}-${String(d).padStart(2, '0')}`;
+        const rec = getDayRecord(iso);
+        const badge = STATUS_BADGES[rec.status];
+        const isToday = iso === getTodayISO();
+        const hol = getHolidayByDate(iso);
+
+        calendarCells += `
+          <button onclick="openAttendanceEditor('${iso}')" class="h-20 sm:h-24 p-1.5 sm:p-2 rounded-xl border text-left flex flex-col justify-between transition hover:shadow-md ${isToday ? 'ring-2 ring-indigo-500' : ''} ${badge ? badge.bg : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-400'}">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xs sm:text-sm font-bold">${d}</span>
+              ${badge ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/60 dark:bg-black/25">${badge.short}</span>` : ''}
+            </div>
+            <div class="text-[10px] leading-tight truncate w-full opacity-90">
+              ${hol ? `<i class="fa-solid fa-flag text-[9px] mr-0.5"></i>${hol.name}` : (rec.inTime ? `${rec.inTime}–${rec.outTime || '?'}` : (rec.note || 'Tap to edit'))}
+            </div>
+          </button>
+        `;
+      }
+
+      let listRows = '';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${ym}-${String(d).padStart(2, '0')}`;
+        const rec = getDayRecord(iso);
+        const badge = STATUS_BADGES[rec.status];
+        const hol = getHolidayByDate(iso);
+        const dayName = new Date(y, m - 1, d).toLocaleDateString('en-IN', { weekday: 'short' });
+
+        listRows += `
+          <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+            <td class="py-3 px-4 font-medium whitespace-nowrap">${String(d).padStart(2, '0')} <span class="text-xs text-slate-400 ml-1">${dayName}</span></td>
+            <td class="py-3 px-4">
+              ${badge ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badge.bg}">${badge.label}</span>` : `<span class="text-xs text-slate-400">Not Marked</span>`}
+            </td>
+            <td class="py-3 px-4 text-sm font-mono">${rec.inTime || '—'}</td>
+            <td class="py-3 px-4 text-sm font-mono">${rec.outTime || '—'}</td>
+            <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400 max-w-[180px] truncate">${hol ? `🎉 ${hol.name}` : (rec.note || '—')}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="openAttendanceEditor('${iso}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-xs font-semibold transition">Edit</button>
+            </td>
+          </tr>
+        `;
+      }
+
+      return `
+        <div class="space-y-5">
+          <!-- Header Toolbar -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div>
+              <h2 class="text-xl font-bold flex items-center gap-2"><i class="fa-solid fa-calendar-check text-indigo-500"></i> Attendance Tracker</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tap any date to edit status, punch in/out time, or leave note.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="month" value="${ym}" onchange="changeMonth(this.value)" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+                <button onclick="state.attendanceViewMode='calendar'; render();" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.attendanceViewMode === 'calendar' ? 'bg-white dark:bg-slate-700 shadow text-indigo-600 dark:text-white' : 'text-slate-500'}">Calendar</button>
+                <button onclick="state.attendanceViewMode='list'; render();" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.attendanceViewMode === 'list' ? 'bg-white dark:bg-slate-700 shadow text-indigo-600 dark:text-white' : 'text-slate-500'}">List</button>
+              </div>
+              <button onclick="quickPunch('in')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Punch In</button>
+              <button onclick="quickPunch('out')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition">Punch Out</button>
+            </div>
+          </div>
+
+          <!-- Monthly Summary Pills -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            ${[
+              { label: 'Working Days', val: stats.workingDays, color: 'text-slate-800 dark:text-white' },
+              { label: 'Present Days', val: stats.present, color: 'text-emerald-600 dark:text-emerald-400' },
+              { label: 'Absent Days', val: stats.absent, color: 'text-rose-600 dark:text-rose-400' },
+              { label: 'Leaves Taken', val: stats.leaves, color: 'text-amber-600 dark:text-amber-400' },
+              { label: 'Holidays + WO', val: stats.holidays + stats.weeklyOff, color: 'text-orange-600 dark:text-orange-400' },
+              { label: 'Payable Days', val: stats.payableDays, color: 'text-indigo-600 dark:text-indigo-400' }
+            ].map(s => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 text-center shadow-sm">
+                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${s.label}</p>
+                <p class="text-xl font-extrabold mt-0.5 ${s.color}">${s.val}</p>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Calendar or List View -->
+          ${state.attendanceViewMode === 'calendar' ? `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm">
+              <div class="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center text-[11px] font-bold uppercase text-slate-400">
+                <div class="text-rose-500">Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5 sm:gap-2">
+                ${calendarCells}
+              </div>
+            </div>
+          ` : `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500 dark:text-slate-400">
+                    <tr>
+                      <th class="py-3 px-4">Date</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">In Time</th>
+                      <th class="py-3 px-4">Out Time</th>
+                      <th class="py-3 px-4">Note / Holiday</th>
+                      <th class="py-3 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>${listRows}</tbody>
+                </table>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function openAttendanceEditor(iso) {
+      const rec = getDayRecord(iso);
+      const body = `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500">Status</label>
+            <select id="att-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+              <option value="P" ${rec.status === 'P' ? 'selected' : ''}>Present (P)</option>
+              <option value="A" ${rec.status === 'A' ? 'selected' : ''}>Absent (A)</option>
+              <option value="HD" ${rec.status === 'HD' ? 'selected' : ''}>Half-Day (HD)</option>
+              <option value="CL" ${rec.status === 'CL' ? 'selected' : ''}>Casual Leave (CL)</option>
+              <option value="SL" ${rec.status === 'SL' ? 'selected' : ''}>Sick Leave (SL)</option>
+              <option value="PL" ${rec.status === 'PL' ? 'selected' : ''}>Privilege Leave (PL)</option>
+              <option value="WO" ${rec.status === 'WO' ? 'selected' : ''}>Weekly Off (WO)</option>
+              <option value="NH" ${rec.status === 'NH' ? 'selected' : ''}>National Holiday (NH)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-500">In Time</label>
+              <input id="att-in" type="time" value="${rec.inTime || ''}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-500">Out Time</label>
+              <input id="att-out" type="time" value="${rec.outTime || ''}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500">Note / Remarks</label>
+            <input id="att-note" type="text" value="${rec.note || ''}" placeholder="Optional note..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+        </div>
+      `;
+      const actions = `
+        <button onclick="clearAttendance('${iso}')" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30">Clear</button>
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Cancel</button>
+        <button onclick="saveAttendance('${iso}')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">Save Day</button>
+      `;
+      openModal(`Edit Attendance — ${formatDateShort(iso)}`, body, actions);
+    }
+
+    function saveAttendance(iso) {
+      const status = document.getElementById('att-status').value;
+      const inTime = document.getElementById('att-in').value;
+      const outTime = document.getElementById('att-out').value;
+      const note = document.getElementById('att-note').value.trim();
+
+      state.data.attendance[iso] = { status, inTime, outTime, note };
+      saveData();
+      closeModal();
+      showToast(`Attendance saved for ${formatDateShort(iso)}`);
+      render();
+    }
+
+    function clearAttendance(iso) {
+      delete state.data.attendance[iso];
+      saveData();
+      closeModal();
+      showToast(`Cleared record for ${formatDateShort(iso)}`, 'info');
+      render();
+    }
+
+    /*************************************************************************
+     * 7. VIEW: NATIONAL HOLIDAY
+     *************************************************************************/
+    function renderHolidays() {
+      const sorted = [...state.data.holidays].sort((a, b) => a.date.localeCompare(b.date));
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div>
+              <h2 class="text-xl font-bold flex items-center gap-2"><i class="fa-solid fa-flag text-orange-500"></i> National & Company Holidays</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">All holidays here automatically highlight on your Attendance calendar.</p>
+            </div>
+            <button onclick="openHolidayModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-sm flex items-center gap-2 self-start sm:self-auto">
+              <i class="fa-solid fa-plus"></i> Add Holiday
+            </button>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500 dark:text-slate-400">
+                  <tr>
+                    <th class="py-3.5 px-5">Date</th>
+                    <th class="py-3.5 px-5">Holiday Name</th>
+                    <th class="py-3.5 px-5">Type</th>
+                    <th class="py-3.5 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${sorted.length ? sorted.map(h => {
+                    const typeColor = h.type === 'National'
+                      ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300'
+                      : h.type === 'Company'
+                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                        : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+                    return `
+                      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td class="py-3.5 px-5 font-medium whitespace-nowrap">${formatDateShort(h.date)}</td>
+                        <td class="py-3.5 px-5 font-semibold">${h.name}</td>
+                        <td class="py-3.5 px-5"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${typeColor}">${h.type}</span></td>
+                        <td class="py-3.5 px-5 text-right space-x-1 whitespace-nowrap">
+                          <button onclick="openHolidayModal('${h.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold">Edit</button>
+                          <button onclick="deleteHoliday('${h.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-semibold">Delete</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('') : `<tr><td colspan="4" class="py-8 text-center text-slate-400">No holidays added yet.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openHolidayModal(id = null) {
+      const existing = id ? state.data.holidays.find(h => h.id === id) : { date: getTodayISO(), name: '', type: 'National' };
+      const body = `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500">Date</label>
+            <input id="hol-date" type="date" value="${existing.date}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500">Holiday Name</label>
+            <input id="hol-name" type="text" value="${existing.name}" placeholder="e.g. Diwali, Holi, Independence Day" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500">Type</label>
+            <select id="hol-type" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+              <option value="National" ${existing.type === 'National' ? 'selected' : ''}>National</option>
+              <option value="Company" ${existing.type === 'Company' ? 'selected' : ''}>Company</option>
+              <option value="Optional" ${existing.type === 'Optional' ? 'selected' : ''}>Optional</option>
+            </select>
+          </div>
+        </div>
+      `;
+      const actions = `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Cancel</button>
+        <button onclick="saveHoliday('${id || ''}')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">Save Holiday</button>
+      `;
+      openModal(id ? 'Edit Holiday' : 'Add New Holiday', body, actions);
+    }
+
+    function saveHoliday(id) {
+      const date = document.getElementById('hol-date').value;
+      const name = document.getElementById('hol-name').value.trim();
+      const type = document.getElementById('hol-type').value;
+      if (!date || !name) { showToast('Please enter date and holiday name.', 'error'); return; }
+
+      if (id) {
+        const idx = state.data.holidays.findIndex(h => h.id === id);
+        if (idx > -1) state.data.holidays[idx] = { id, date, name, type };
+        showToast('Holiday updated!');
+      } else {
+        state.data.holidays.push({ id: 'h-' + Date.now(), date, name, type });
+        showToast('Holiday added!');
+      }
+      saveData();
+      closeModal();
+      render();
+    }
+
+    function deleteHoliday(id) {
+      state.data.holidays = state.data.holidays.filter(h => h.id !== id);
+      saveData();
+      showToast('Holiday deleted.', 'info');
+      render();
+    }
+
+    /*************************************************************************
+     * 8. VIEW: LEAVE DETAILS
+     *************************************************************************/
+    function renderLeaves() {
+      const cl = getCLSummary();
+      const sorted = [...state.data.leaves].sort((a, b) => b.date.localeCompare(a.date));
+
+      return `
+        <div class="space-y-5">
+          <!-- CL Balance Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase">Annual CL Quota</p>
+                <p class="text-3xl font-extrabold mt-1">${cl.annualCL}</p>
+              </div>
+              <button onclick="editAnnualCLPrompt()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold">Edit Quota</button>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <p class="text-xs font-semibold text-slate-500 uppercase">Used CL</p>
+              <p class="text-3xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">${cl.usedCL}</p>
+            </div>
+            <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl p-5 shadow-md">
+              <p class="text-xs font-semibold text-emerald-100 uppercase">Remaining CL Balance</p>
+              <p class="text-3xl font-extrabold mt-1">${cl.remainingCL}</p>
+            </div>
+          </div>
+
+          <!-- Leave History Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div>
+              <h2 class="text-xl font-bold flex items-center gap-2"><i class="fa-solid fa-plane-departure text-emerald-500"></i> Leave History & Log</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Track Casual Leave (CL), Sick Leave (SL), and Privilege Leave (PL).</p>
+            </div>
+            <button onclick="openLeaveModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-sm flex items-center gap-2 self-start sm:self-auto">
+              <i class="fa-solid fa-plus"></i> Apply / Add Leave
+            </button>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500 dark:text-slate-400">
+                  <tr>
+                    <th class="py-3.5 px-5">Date</th>
+                    <th class="py-3.5 px-5">Type</th>
+                    <th class="py-3.5 px-5">Reason</th>
+                    <th class="py-3.5 px-5">Status</th>
+                    <th class="py-3.5 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${sorted.length ? sorted.map(l => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td class="py-3.5 px-5 font-medium whitespace-nowrap">${formatDateShort(l.date)}</td>
+                      <td class="py-3.5 px-5"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">${l.type}</span></td>
+                      <td class="py-3.5 px-5 text-slate-600 dark:text-slate-300">${l.reason || '—'}</td>
+                      <td class="py-3.5 px-5">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${l.status === 'Approved' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : l.status === 'Rejected' ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'}">${l.status}</span>
+                      </td>
+                      <td class="py-3.5 px-5 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="openLeaveModal('${l.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold">Edit</button>
+                        <button onclick="deleteLeave('${l.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-semibold">Delete</button>
+                      </td>
+                    </tr>
+                  `).join('') : `<tr><td colspan="5" class="py-8 text-center text-slate-400">No leaves recorded yet.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function editAnnualCLPrompt() {
+      const body = `
+        <div>
+          <label class="block text-xs font-semibold mb-1 text-slate-500">Annual Casual Leave (CL) Quota</label>
+          <input id="cl-quota-input" type="number" min="0" value="${state.data.leaveConfig.annualCL}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+      `;
+      const actions = `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Cancel</button>
+        <button onclick="state.data.leaveConfig.annualCL = Number(document.getElementById('cl-quota-input').value)||0; saveData(); closeModal(); showToast('CL Quota updated!'); render();" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Save</button>
+      `;
+      openModal('Update Annual CL Quota', body, actions);
+    }
+
+    function openLeaveModal(id = null) {
+      const ex = id ? state.data.leaves.find(l => l.id === id) : { date: getTodayISO(), type: 'CL', reason: '', status: 'Approved' };
+      const body = `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500">Date</label>
+            <input id="lv-date" type="date" value="${ex.date}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-500">Leave Type</label>
+              <select id="lv-type" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                <option value="CL" ${ex.type === 'CL' ? 'selected' : ''}>CL (Casual)</option>
+                <option value="SL" ${ex.type === 'SL' ? 'selected' : ''}>SL (Sick)</option>
+                <option value="PL" ${ex.type === 'PL' ? 'selected' : ''}>PL (Privilege)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-500">Status</label>
+              <select id="lv-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                <option value="Approved" ${ex.status === 'Approved' ? 'selected' : ''}>Approved</option>
+                <option value="Pending" ${ex.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                <option value="Rejected" ${ex.status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500">Reason</label>
+            <input id="lv-reason" type="text" value="${ex.reason}" placeholder="Reason for leave..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+        </div>
+      `;
+      const actions = `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Cancel</button>
+        <button onclick="saveLeave('${id || ''}')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white">Save Leave</button>
+      `;
+      openModal(id ? 'Edit Leave' : 'Add Leave Entry', body, actions);
+    }
+
+    function saveLeave(id) {
+      const date = document.getElementById('lv-date').value;
+      const type = document.getElementById('lv-type').value;
+      const status = document.getElementById('lv-status').value;
+      const reason = document.getElementById('lv-reason').value.trim();
+      if (!date) { showToast('Please pick a date.', 'error'); return; }
+
+      if (id) {
+        const idx = state.data.leaves.findIndex(l => l.id === id);
+        if (idx > -1) state.data.leaves[idx] = { id, date, type, status, reason };
+        showToast('Leave updated!');
+      } else {
+        state.data.leaves.push({ id: 'lv-' + Date.now(), date, type, status, reason });
+        // Also mark attendance for that date
+        state.data.attendance[date] = { status: type, inTime: '', outTime: '', note: reason };
+        showToast('Leave added & synced with attendance!');
+      }
+      saveData();
+      closeModal();
+      render();
+    }
+
+    function deleteLeave(id) {
+      state.data.leaves = state.data.leaves.filter(l => l.id !== id);
+      saveData();
+      showToast('Leave entry deleted.', 'info');
+      render();
+    }
+
+    /*************************************************************************
+     * 9. VIEW: EMPLOYEE DETAILS (Reusable Form)
+     *************************************************************************/
+    function getEmployeeFormHTML(prefix = 'emp') {
+      const e = state.data.employee;
+      return `
+        <form onsubmit="saveEmployeeForm(event, '${prefix}')" class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Employee Name</label>
+              <input id="${prefix}-name" type="text" required value="${e.name}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Employee ID</label>
+              <input id="${prefix}-id" type="text" required value="${e.id}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Designation</label>
+              <input id="${prefix}-designation" type="text" value="${e.designation}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Department</label>
+              <input id="${prefix}-department" type="text" value="${e.department}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Date of Joining</label>
+              <input id="${prefix}-doj" type="date" value="${e.dateOfJoining}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Location</label>
+              <input id="${prefix}-location" type="text" value="${e.location}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Bank Name</label>
+              <input id="${prefix}-bank" type="text" value="${e.bankName}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1 flex items-center justify-between">
+                <span>Account Number</span>
+                <button type="button" onclick="state.maskAccount=!state.maskAccount; render();" class="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold hover:underline">
+                  <i class="fa-solid ${state.maskAccount ? 'fa-eye' : 'fa-eye-slash'} mr-1"></i>${state.maskAccount ? 'Show' : 'Mask'}
+                </button>
+              </label>
+              <input id="${prefix}-acc" type="${state.maskAccount ? 'password' : 'text'}" value="${e.accountNumber}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none" />
+              <p class="text-[11px] text-slate-400 mt-1">Preview: <span class="font-mono">${state.maskAccount ? maskAccNumber(e.accountNumber) : e.accountNumber}</span></p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">IFSC Code</label>
+              <input id="${prefix}-ifsc" type="text" value="${e.ifscCode}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Payment Mode</label>
+              <select id="${prefix}-mode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                <option value="Bank" ${e.paymentMode === 'Bank' ? 'selected' : ''}>Bank</option>
+                <option value="Cash" ${e.paymentMode === 'Cash' ? 'selected' : ''}>Cash</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-md transition flex items-center gap-2">
+              <i class="fa-solid fa-floppy-disk"></i> Save Employee Details
+            </button>
+          </div>
+        </form>
+      `;
+    }
+
+    function saveEmployeeForm(event, prefix) {
+      event.preventDefault();
+      state.data.employee = {
+        name: document.getElementById(`${prefix}-name`).value.trim(),
+        id: document.getElementById(`${prefix}-id`).value.trim(),
+        designation: document.getElementById(`${prefix}-designation`).value.trim(),
+        department: document.getElementById(`${prefix}-department`).value.trim(),
+        dateOfJoining: document.getElementById(`${prefix}-doj`).value,
+        location: document.getElementById(`${prefix}-location`).value.trim(),
+        bankName: document.getElementById(`${prefix}-bank`).value.trim(),
+        accountNumber: document.getElementById(`${prefix}-acc`).value.trim(),
+        ifscCode: document.getElementById(`${prefix}-ifsc`).value.trim().toUpperCase(),
+        paymentMode: document.getElementById(`${prefix}-mode`).value
+      };
+      saveData();
+      showToast('Employee details saved successfully!');
+      render();
+    }
+
+    function renderEmployee() {
+      return `
+        <div class="space-y-5">
+          <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="mb-5">
+              <h2 class="text-xl font-bold flex items-center gap-2"><i class="fa-solid fa-id-card text-violet-500"></i> Employee Details</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Every field is editable and updates automatically on your Salary Slip.</p>
+            </div>
+            ${getEmployeeFormHTML('emp')}
+          </div>
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * 10. VIEW: SALARY DETAILS & PRINTABLE SALARY SLIP
+     *************************************************************************/
+    function renderSalary() {
+      const ym = state.selectedMonth;
+      const sal = getSalaryDataForMonth(ym);
+      const emp = state.data.employee;
+      const comp = state.data.company;
+
+      return `
+        <div class="space-y-6">
+          <!-- Top Toolbar -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm no-print">
+            <div>
+              <h2 class="text-xl font-bold flex items-center gap-2"><i class="fa-solid fa-file-invoice-dollar text-rose-500"></i> Salary Details & Slip</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Edit monthly earnings/deductions & print a professional PDF salary slip.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="month" value="${ym}" onchange="changeMonth(this.value)" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium" />
+              <button onclick="saveCurrentMonthSalary()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-floppy-disk"></i> Save Month
+              </button>
+              <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-print"></i> Print / Save PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Printable Salary Slip Container -->
+          <div id="printable-slip" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-8 shadow-sm space-y-6">
+            <!-- Company Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-slate-200 dark:border-slate-700 pb-5">
+              <div class="flex items-center gap-4">
+                ${comp.logo ? `
+                  <img src="${comp.logo}" alt="Company Logo" class="w-16 h-16 object-contain rounded-xl border border-slate-200 dark:border-slate-700 p-1 bg-white" />
+                ` : `
+                  <div class="w-14 h-14 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-2xl font-bold shrink-0">
+                    ${(comp.name || 'C').charAt(0)}
+                  </div>
+                `}
+                <div>
+                  <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">${comp.name}</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md">${comp.address}</p>
+                </div>
+              </div>
+              <div class="sm:text-right">
+                <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs font-bold uppercase tracking-wider">Salary Slip</span>
+                <p class="text-sm font-bold mt-1">${formatMonthLabel(ym)}</p>
+              </div>
+            </div>
+
+            <!-- Employee Meta Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl">
+              <div><span class="text-slate-400 block">Employee Name</span><span class="font-bold text-sm">${emp.name}</span></div>
+              <div><span class="text-slate-400 block">Employee ID</span><span class="font-bold text-sm">${emp.id}</span></div>
+              <div><span class="text-slate-400 block">Designation</span><span class="font-semibold">${emp.designation}</span></div>
+              <div><span class="text-slate-400 block">Department</span><span class="font-semibold">${emp.department}</span></div>
+              <div><span class="text-slate-400 block">Date of Joining</span><span class="font-semibold">${formatDateShort(emp.dateOfJoining)}</span></div>
+              <div><span class="text-slate-400 block">Location</span><span class="font-semibold">${emp.location}</span></div>
+              <div><span class="text-slate-400 block">Bank / Mode</span><span class="font-semibold">${emp.paymentMode === 'Bank' ? emp.bankName : 'Cash'}</span></div>
+              <div><span class="text-slate-400 block">Account / IFSC</span><span class="font-semibold font-mono">${maskAccNumber(emp.accountNumber)}</span></div>
+            </div>
+
+            <!-- Payable Days & Pro-Rata Toggle -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 rounded-xl p-3.5 text-sm">
+              <div class="flex items-center gap-3">
+                <label class="font-semibold text-xs text-slate-600 dark:text-slate-300">Payable Days:</label>
+                <input id="sal-payable-days" type="number" step="0.5" min="0" max="${sal.totalDays}" value="${sal.payableDays}" onchange="recalcSalaryLive()" class="w-20 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-center font-bold" />
+                <span class="text-xs text-slate-500">/ ${sal.totalDays} days</span>
+              </div>
+              <label class="flex items-center gap-2 text-xs font-medium cursor-pointer no-print">
+                <input id="sal-prorata" type="checkbox" ${sal.proRataMode ? 'checked' : ''} onchange="recalcSalaryLive()" class="rounded text-indigo-600" />
+                Auto Pro-Rata Earnings by Payable Days
+              </label>
+            </div>
+
+            <!-- Earnings & Deductions Two-Column Table -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Earnings -->
+              <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+                <div class="bg-emerald-50 dark:bg-emerald-900/30 px-4 py-2.5 font-bold text-sm text-emerald-800 dark:text-emerald-300 flex justify-between">
+                  <span>Earnings</span>
+                  <span>Amount (₹)</span>
+                </div>
+                <div class="divide-y divide-slate-100 dark:divide-slate-800 p-2 space-y-1">
+                  ${EARNING_FIELDS.map(f => `
+                    <div class="flex items-center justify-between px-2 py-1.5 gap-2">
+                      <label class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300">${f.label}</label>
+                      <input id="earn-${f.key}" type="number" min="0" value="${sal.earnings[f.key] || 0}" oninput="recalcSalaryLive()" class="w-28 text-right px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono font-semibold" />
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="bg-emerald-50/80 dark:bg-emerald-900/20 px-4 py-3 font-bold text-sm flex justify-between border-t border-emerald-200 dark:border-emerald-800">
+                  <span>Gross Earnings</span>
+                  <span id="sal-gross-display" class="text-emerald-700 dark:text-emerald-400">${formatINR(sal.grossEarnings)}</span>
+                </div>
+              </div>
+
+              <!-- Deductions -->
+              <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+                <div class="bg-rose-50 dark:bg-rose-900/30 px-4 py-2.5 font-bold text-sm text-rose-800 dark:text-rose-300 flex justify-between">
+                  <span>Deductions</span>
+                  <span>Amount (₹)</span>
+                </div>
+                <div class="divide-y divide-slate-100 dark:divide-slate-800 p-2 space-y-1">
+                  ${DEDUCTION_FIELDS.map(f => `
+                    <div class="flex items-center justify-between px-2 py-1.5 gap-2">
+                      <label class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300">${f.label}</label>
+                      <input id="ded-${f.key}" type="number" min="0" value="${sal.deductions[f.key] || 0}" oninput="recalcSalaryLive()" class="w-28 text-right px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono font-semibold" />
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="bg-rose-50/80 dark:bg-rose-900/20 px-4 py-3 font-bold text-sm flex justify-between border-t border-rose-200 dark:border-rose-800">
+                  <span>Total Deductions</span>
+                  <span id="sal-ded-display" class="text-rose-700 dark:text-rose-400">${formatINR(sal.totalDeductions)}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Net Payable Footer -->
+            <div class="bg-slate-900 dark:bg-indigo-600 text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p class="text-xs uppercase tracking-wider text-slate-300 dark:text-indigo-100 font-semibold">Net Payable Salary</p>
+                <p class="text-[11px] text-slate-400 dark:text-indigo-200">Gross Earnings minus Total Deductions</p>
+              </div>
+              <p id="sal-net-display" class="text-3xl font-extrabold tracking-tight">${formatINR(sal.netSalary)}</p>
+            </div>
+
+            <p class="text-center text-[11px] text-slate-400 pt-2">This is a computer-generated salary slip and does not require a physical signature.</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function recalcSalaryLive() {
+      const totalDays = getDaysInMonth(state.selectedMonth);
+      const payableDays = Number(document.getElementById('sal-payable-days')?.value) || 0;
+      const proRata = Boolean(document.getElementById('sal-prorata')?.checked);
+
+      let gross = 0;
+      EARNING_FIELDS.forEach(f => {
+        const val = Number(document.getElementById(`earn-${f.key}`)?.value) || 0;
+        gross += proRata ? Math.round((val / totalDays) * payableDays) : val;
+      });
+
+      let ded = 0;
+      DEDUCTION_FIELDS.forEach(f => {
+        ded += Number(document.getElementById(`ded-${f.key}`)?.value) || 0;
+      });
+
+      const net = Math.max(0, gross - ded);
+      const gEl = document.getElementById('sal-gross-display');
+      const dEl = document.getElementById('sal-ded-display');
+      const nEl = document.getElementById('sal-net-display');
+      if (gEl) gEl.innerText = formatINR(gross);
+      if (dEl) dEl.innerText = formatINR(ded);
+      if (nEl) nEl.innerText = formatINR(net);
+    }
+
+    function saveCurrentMonthSalary() {
+      const earnings = {};
+      EARNING_FIELDS.forEach(f => { earnings[f.key] = Number(document.getElementById(`earn-${f.key}`).value) || 0; });
+      const deductions = {};
+      DEDUCTION_FIELDS.forEach(f => { deductions[f.key] = Number(document.getElementById(`ded-${f.key}`).value) || 0; });
+
+      state.data.monthlySalaries[state.selectedMonth] = {
+        earnings,
+        deductions,
+        payableDays: Number(document.getElementById('sal-payable-days').value) || 0,
+        proRataMode: Boolean(document.getElementById('sal-prorata').checked)
+      };
+      saveData();
+      showToast(`Salary saved for ${formatMonthLabel(state.selectedMonth)}!`);
+      render();
+    }
+
+    /*************************************************************************
+     * 11. VIEW: SETTINGS (Employee, Salary Structure, Company Header, Backup)
+     *************************************************************************/
+    function renderSettings() {
+      const tabs = [
+        { id: 'employee', label: 'Employee Details', icon: 'fa-id-card' },
+        { id: 'salary', label: 'Salary Structure', icon: 'fa-money-bill-wave' },
+        { id: 'company', label: 'Company Header', icon: 'fa-building' },
+        { id: 'leave', label: 'CL Quota', icon: 'fa-plane-departure' },
+        { id: 'backup', label: 'Backup & Reset', icon: 'fa-database' }
+      ];
+
+      let content = '';
+      if (state.settingsTab === 'employee') {
+        content = `<h3 class="text-lg font-bold mb-4">Edit Employee Details</h3>${getEmployeeFormHTML('setemp')}`;
+      } else if (state.settingsTab === 'salary') {
+        content = `
+          <h3 class="text-lg font-bold mb-1">Default Salary Structure</h3>
+          <p class="text-xs text-slate-500 mb-5">These default amounts apply to every new month unless overridden on the Salary Slip.</p>
+          <form onsubmit="saveDefaultSalary(event)" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="space-y-3">
+                <h4 class="font-bold text-sm text-emerald-600 dark:text-emerald-400">Default Earnings (₹)</h4>
+                ${EARNING_FIELDS.map(f => `
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="text-sm">${f.label}</label>
+                    <input id="def-earn-${f.key}" type="number" min="0" value="${state.data.defaultSalary.earnings[f.key] || 0}" class="w-32 text-right px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono" />
+                  </div>
+                `).join('')}
+              </div>
+              <div class="space-y-3">
+                <h4 class="font-bold text-sm text-rose-600 dark:text-rose-400">Default Deductions (₹)</h4>
+                ${DEDUCTION_FIELDS.map(f => `
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="text-sm">${f.label}</label>
+                    <input id="def-ded-${f.key}" type="number" min="0" value="${state.data.defaultSalary.deductions[f.key] || 0}" class="w-32 text-right px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono" />
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Save Default Salary Structure</button>
+            </div>
+          </form>
+        `;
+      } else if (state.settingsTab === 'company') {
+        const comp = state.data.company;
+        content = `
+          <h3 class="text-lg font-bold mb-1">Company Header (Salary Slip Top)</h3>
+          <p class="text-xs text-slate-500 mb-5">Upload your company logo and edit name & address.</p>
+          <form onsubmit="saveCompanySettings(event)" class="space-y-4 max-w-xl">
+            <div class="flex items-center gap-4">
+              ${comp.logo ? `<img src="${comp.logo}" class="w-16 h-16 object-contain rounded-xl border p-1 bg-white" />` : `<div class="w-16 h-16 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400"><i class="fa-solid fa-image text-2xl"></i></div>`}
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Upload Company Logo</label>
+                <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 dark:file:bg-indigo-900/40 dark:file:text-indigo-300 font-semibold" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Company Name</label>
+              <input id="comp-name" type="text" required value="${comp.name}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Company Address</label>
+              <textarea id="comp-address" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">${comp.address}</textarea>
+            </div>
+            <div class="flex gap-2">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Save Company Header</button>
+              ${comp.logo ? `<button type="button" onclick="state.data.company.logo=''; saveData(); showToast('Logo removed','info'); render();" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 text-sm font-semibold">Remove Logo</button>` : ''}
+            </div>
+          </form>
+        `;
+      } else if (state.settingsTab === 'leave') {
+        content = `
+          <h3 class="text-lg font-bold mb-4">Configure Annual CL Quota</h3>
+          <div class="max-w-sm space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Total Casual Leaves (CL) per Year</label>
+              <input id="set-cl-quota" type="number" min="0" value="${state.data.leaveConfig.annualCL}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <button onclick="state.data.leaveConfig.annualCL=Number(document.getElementById('set-cl-quota').value)||0; saveData(); showToast('CL Quota updated!');" class="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Save Quota</button>
+          </div>
+        `;
+      } else if (state.settingsTab === 'backup') {
+        content = `
+          <h3 class="text-lg font-bold mb-2">Backup, Restore & Reset Data</h3>
+          <p class="text-xs text-slate-500 mb-5">All your data is stored locally in your browser. Export a JSON backup anytime.</p>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="exportJSON()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-download"></i> Export Backup (JSON)</button>
+            <label class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-upload"></i> Import Backup
+              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            </label>
+            <button onclick="confirmResetApp()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-rotate-left"></i> Reset to Defaults</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-5">
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h2 class="text-xl font-bold flex items-center gap-2"><i class="fa-solid fa-gear text-slate-500"></i> Settings</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Manage Employee profile, Salary structure, Company Header & Data backup.</p>
+            <div class="flex flex-wrap gap-2 mt-4">
+              ${tabs.map(t => `
+                <button onclick="state.settingsTab='${t.id}'; render();" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 ${state.settingsTab === t.id ? 'bg-indigo-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">
+                  <i class="fa-solid ${t.icon}"></i> ${t.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            ${content}
+          </div>
+        </div>
+      `;
+    }
+
+    function saveDefaultSalary(event) {
+      event.preventDefault();
+      EARNING_FIELDS.forEach(f => {
+        state.data.defaultSalary.earnings[f.key] = Number(document.getElementById(`def-earn-${f.key}`).value) || 0;
+      });
+      DEDUCTION_FIELDS.forEach(f => {
+        state.data.defaultSalary.deductions[f.key] = Number(document.getElementById(`def-ded-${f.key}`).value) || 0;
+      });
+      saveData();
+      showToast('Default salary structure saved!');
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.size > 1.5 * 1024 * 1024) {
+        showToast('Please upload an image smaller than 1.5 MB.', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        state.data.company.logo = e.target.result;
+        saveData();
+        showToast('Company logo uploaded!');
+        render();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveCompanySettings(event) {
+      event.preventDefault();
+      state.data.company.name = document.getElementById('comp-name').value.trim();
+      state.data.company.address = document.getElementById('comp-address').value.trim();
+      saveData();
+      showToast('Company header updated!');
+      render();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `paytrack-backup-${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup downloaded!');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state.data = { ...getDefaultData(), ...parsed };
+          saveData();
+          applyTheme();
+          showToast('Backup restored successfully!');
+          render();
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetApp() {
+      openModal(
+        'Reset All Data?',
+        'This will permanently clear all your edits and restore sample demo data.',
+        `
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Cancel</button>
+          <button onclick="localStorage.removeItem(STORAGE_KEY); state.data=getDefaultData(); applyTheme(); closeModal(); showToast('App reset to defaults.','info'); render();" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 text-white">Yes, Reset</button>
+        `
+      );
+    }
+
+    /*************************************************************************
+     * 12. INITIALIZATION
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      render();
+    });
+  </script>
+</body>
+</html>
