@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Salary, EMI, Investment & Milk Manager</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --danger: #e11d48;
+      --danger-soft: #fff1f2;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --sky: #0284c7;
+      --sky-soft: #f0f9ff;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header & Navigation */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--success));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      max-width: 100%;
+    }
+
+    .nav-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #c7d2fe;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge.green {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-header h2 {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .section-header p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-card .label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .stat-card .value {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 4px 0;
+    }
+
+    .stat-card .sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .stat-card.danger .value { color: var(--danger); }
+    .stat-card.success .value { color: var(--success); }
+    .stat-card.primary .value { color: var(--primary); }
+    .stat-card.sky .value { color: var(--sky); }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-alt); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+    .btn-success:hover { background: #047857; }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fecdd3;
+    }
+    .btn-danger:hover { background: #ffe4e6; }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Inputs */
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .salary-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .salary-input-wrap {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .salary-input-wrap input {
+      font-size: 20px;
+      font-weight: 800;
+      padding: 11px 14px;
+      background: var(--surface-alt);
+    }
+
+    /* Category List */
+    .category-item {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .category-item.synced {
+      background: var(--sky-soft);
+      border-color: #bae6fd;
+    }
+
+    .category-item.synced-emi {
+      background: var(--danger-soft);
+      border-color: #fecdd3;
+    }
+
+    .category-item.synced-inv {
+      background: var(--success-soft);
+      border-color: #a7f3d0;
+    }
+
+    .cat-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cat-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-top: 3px;
+    }
+
+    .pill-emi { background: #ffe4e6; color: var(--danger); }
+    .pill-inv { background: #d1fae5; color: var(--success); }
+    .pill-milk { background: #e0f2fe; color: var(--sky); }
+    .pill-edit { background: #e0e7ff; color: var(--primary); }
+
+    .cat-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-top: 1px solid rgba(15, 23, 42, 0.08);
+      padding-top: 8px;
+    }
+
+    .cat-amount {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .cat-edit-input {
+      width: 110px !important;
+      padding: 6px 8px !important;
+      font-size: 13px !important;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    /* EMI & Investment Cards */
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .item-card.closed {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .item-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .item-card-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .item-card-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .item-card-amount {
+      text-align: right;
+    }
+
+    .item-card-amount .big {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--danger);
+    }
+
+    .item-card-amount .big.green {
+      color: var(--success);
+    }
+
+    .item-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .item-metrics div span {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .item-metrics div strong {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--surface-alt);
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      animation: fadeInUp 0.2s ease;
+    }
+
+    .toast.success { background: var(--success); }
+    .toast.danger { background: var(--danger); }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      background: var(--surface-alt);
+    }
+
+    /* Quick milk buttons */
+    .quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Print A4 Styles */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      header, .no-print, #toast-container, .modal-backdrop {
+        display: none !important;
+      }
+      main {
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+      .tab-view {
+        display: none !important;
+      }
+      #view-report {
+        display: block !important;
+      }
+      .card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .item-metrics {
+        grid-template-columns: 1fr 1fr;
+      }
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header & Navigation -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">₹</div>
+        <div>
+          <h1>Smart Salary &amp; EMI</h1>
+          <p id="header-month-label">December 2026</p>
+        </div>
+      </div>
+
+      <nav id="main-nav">
+        <button type="button" class="nav-btn active" data-tab="dashboard">🏠 Home / Salary</button>
+        <button type="button" class="nav-btn" data-tab="emi">💳 EMI &amp; Loans <span class="badge" id="nav-emi-count">3</span></button>
+        <button type="button" class="nav-btn" data-tab="investment">🌱 Investments <span class="badge green" id="nav-inv-count">1</span></button>
+        <button type="button" class="nav-btn" data-tab="milk">🥛 Milk Tracker (दूध)</button>
+        <button type="button" class="nav-btn" data-tab="report">🖨️ Summary / Print</button>
+      </nav>
+
+      <div class="header-actions no-print">
+        <button type="button" class="btn btn-sm" id="btn-reset-demo" title="Default data wapas laayein">↺ Reset Demo Data</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ==================== TAB 1: HOME / SALARY ==================== -->
+    <section id="view-dashboard" class="tab-view active">
+      <div class="card">
+        <div class="salary-row">
+          <div class="salary-input-wrap">
+            <label class="field-label" for="salary-input">Monthly Salary / कुल सैलरी (₹)</label>
+            <input type="number" id="salary-input" min="0" step="100" placeholder="e.g., 40000" />
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-save-salary">✓ Salary Save &amp; Update</button>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">
+          Note: <strong>EMI/Loan</strong>, <strong>Savings/Investment</strong> aur <strong>दूध (Milk)</strong> apne-apne tabs se auto-sync hote hain. Baki categories ka budget aap directly edit kar sakte hain.
+        </p>
+      </div>
+
+      <!-- Summary Stat Cards -->
+      <div class="grid-4">
+        <div class="stat-card primary">
+          <div class="label">Total Salary</div>
+          <div class="value" id="stat-salary">₹0</div>
+          <div class="sub">Monthly Income</div>
+        </div>
+        <div class="stat-card danger" style="cursor:pointer;" data-goto="emi">
+          <div class="label">Active EMIs / Loans</div>
+          <div class="value" id="stat-emi">₹0</div>
+          <div class="sub" id="stat-emi-sub">3 active loans →</div>
+        </div>
+        <div class="stat-card success" style="cursor:pointer;" data-goto="investment">
+          <div class="label">Monthly Investments</div>
+          <div class="value" id="stat-inv">₹0</div>
+          <div class="sub" id="stat-inv-sub">1 active deposit →</div>
+        </div>
+        <div class="stat-card" id="stat-balance-card">
+          <div class="label">Remaining Balance</div>
+          <div class="value" id="stat-balance">₹0</div>
+          <div class="sub" id="stat-allocated-sub">Total Allocated: ₹0</div>
+        </div>
+      </div>
+
+      <!-- Salary Split Categories -->
+      <div class="card">
+        <div class="section-header" style="margin-bottom:12px;">
+          <div>
+            <h2>Monthly Budget Split (बजट विभाजन)</h2>
+            <p>Har category ka amount check aur update karein.</p>
+          </div>
+          <div style="font-size:13px; font-weight:700; color:var(--primary);" id="dashboard-allocated-badge">Total Allocated: ₹0</div>
+        </div>
+        <div class="grid-3" id="categories-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: EMI & LOANS ==================== -->
+    <section id="view-emi" class="tab-view">
+      <div class="section-header">
+        <div>
+          <h2>EMI &amp; Loans Manager</h2>
+          <p>Committee, AC Loan, Personal Loan aur baki sabhi EMIs ki complete detail (Post Office alag Investments tab me hai).</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-open-emi-modal">+ Add New Loan</button>
+      </div>
+
+      <div class="grid-3">
+        <div class="stat-card danger">
+          <div class="label">Total Monthly EMI</div>
+          <div class="value" id="emi-sum-monthly">₹0</div>
+          <div class="sub">Auto-synced to Home Dashboard</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Total Pending Balance</div>
+          <div class="value" id="emi-sum-balance">₹0</div>
+          <div class="sub">Sabhi loans ka baki total amount</div>
+        </div>
+        <div class="stat-card primary">
+          <div class="label">Active Loans Count</div>
+          <div class="value" id="emi-sum-count">0</div>
+          <div class="sub">Jin par EMI baki hai</div>
+        </div>
+      </div>
+
+      <div class="grid-2" id="emi-cards-container"></div>
+    </section>
+
+    <!-- ==================== TAB 3: INVESTMENTS ==================== -->
+    <section id="view-investment" class="tab-view">
+      <div class="section-header">
+        <div>
+          <h2>Investments &amp; Savings (निवेश)</h2>
+          <p>Post Office, RD, FD, SIP, Mutual Fund, LIC, Gold etc. ko alag manage karein.</p>
+        </div>
+        <button type="button" class="btn btn-success" id="btn-open-inv-modal">+ Add Investment</button>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div class="stat-card success">
+          <div class="label">Total Monthly Investment</div>
+          <div class="value" id="inv-sum-monthly">₹0</div>
+          <div class="sub">Auto-synced to Savings/Investment on Home</div>
+        </div>
+        <div class="stat-card primary">
+          <div class="label">Active Plans</div>
+          <div class="value" id="inv-sum-count">0</div>
+          <div class="sub">Post Office &amp; other deposits</div>
+        </div>
+      </div>
+
+      <div class="grid-2" id="inv-cards-container"></div>
+    </section>
+
+    <!-- ==================== TAB 4: MILK TRACKER ==================== -->
+    <section id="view-milk" class="tab-view">
+      <div class="section-header">
+        <div>
+          <h2>Milk Tracker (दूध का हिसाब)</h2>
+          <p>Daily doodh ka record rakhein — total cost automatically Home Dashboard ke <strong>दूध</strong> budget me sync hoga.</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="stat-card sky">
+          <div class="label">Total Milk Cost (This Month)</div>
+          <div class="value" id="milk-sum-cost">₹0</div>
+          <div class="sub">Auto-synced to Home Dashboard</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Total Litres</div>
+          <div class="value" id="milk-sum-litres">0 L</div>
+          <div class="sub" id="milk-sum-entries">0 entries recorded</div>
+        </div>
+        <div class="stat-card">
+          <label class="field-label" for="milk-rate-input">Milk Rate per Litre (₹/L)</label>
+          <input type="number" id="milk-rate-input" min="1" step="1" value="65" />
+          <div class="sub" style="margin-top:6px;">Rate change karte hi sabhi entries recalculate ho jayengi.</div>
+        </div>
+      </div>
+
+      <!-- Add Daily Entry -->
+      <div class="card">
+        <h3 style="font-size:15px; font-weight:800; margin-bottom:10px;">Add Daily Milk Entry</h3>
+        <div class="salary-row">
+          <div style="flex:1; min-width:160px;">
+            <label class="field-label" for="milk-date-input">Date</label>
+            <input type="date" id="milk-date-input" />
+          </div>
+          <div style="flex:1; min-width:140px;">
+            <label class="field-label" for="milk-qty-input">Quantity (Litres)</label>
+            <input type="number" id="milk-qty-input" min="0.25" step="0.25" value="1.5" />
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-add-milk">+ Add Entry</button>
+        </div>
+        <div class="quick-row">
+          <span style="font-size:12px; color:var(--text-muted); align-self:center;">Quick Add Today:</span>
+          <button type="button" class="btn btn-sm" data-quick-milk="1">+ 1 L</button>
+          <button type="button" class="btn btn-sm" data-quick-milk="1.5">+ 1.5 L</button>
+          <button type="button" class="btn btn-sm" data-quick-milk="2">+ 2 L</button>
+        </div>
+      </div>
+
+      <!-- Milk Log Table -->
+      <div class="card">
+        <div class="section-header" style="margin-bottom:10px;">
+          <h3 style="font-size:15px; font-weight:800;">Daily Milk Log</h3>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-clear-milk">Clear All Entries</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th class="text-center">Litres</th>
+                <th class="text-right">Rate</th>
+                <th class="text-right">Cost (₹)</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="milk-log-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SUMMARY / PRINT (A4) ==================== -->
+    <section id="view-report" class="tab-view">
+      <div class="section-header no-print">
+        <div>
+          <h2>Monthly Summary &amp; A4 Print Report</h2>
+          <p>Clean A4 PDF export ke liye niche button par click karein.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-print-report">🖨️ Print / Save as PDF</button>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #0f172a; padding-bottom:12px; margin-bottom:16px;">
+          <div>
+            <h2 style="font-size:22px; font-weight:800;">Monthly Salary, EMI &amp; Investment Report</h2>
+            <p style="font-size:13px; color:var(--text-muted);" id="report-date-label">December 2026</p>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700;">Total Monthly Salary</div>
+            <div style="font-size:22px; font-weight:800; color:var(--primary);" id="report-salary">₹0</div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:18px;">
+          <div style="background:var(--surface-alt); border:1px solid var(--border); padding:10px 12px; border-radius:10px;">
+            <div style="font-size:11px; color:var(--text-muted); font-weight:700;">TOTAL ALLOCATED</div>
+            <div style="font-size:18px; font-weight:800;" id="report-allocated">₹0</div>
+          </div>
+          <div style="background:var(--surface-alt); border:1px solid var(--border); padding:10px 12px; border-radius:10px;">
+            <div style="font-size:11px; color:var(--text-muted); font-weight:700;">REMAINING BALANCE</div>
+            <div style="font-size:18px; font-weight:800; color:var(--success);" id="report-balance">₹0</div>
+          </div>
+          <div style="background:var(--surface-alt); border:1px solid var(--border); padding:10px 12px; border-radius:10px;">
+            <div style="font-size:11px; color:var(--text-muted); font-weight:700;">MILK SUMMARY</div>
+            <div style="font-size:16px; font-weight:800; color:var(--sky);" id="report-milk-summary">0 L (₹0)</div>
+          </div>
+        </div>
+
+        <h3 style="font-size:14px; font-weight:800; margin:14px 0 6px;">1. Active EMIs &amp; Loans</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Loan Name</th>
+                <th class="text-right">Monthly EMI</th>
+                <th class="text-center">Pending EMIs</th>
+                <th class="text-right">Balance Left</th>
+                <th class="text-right">Closing Month</th>
+              </tr>
+            </thead>
+            <tbody id="report-emi-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3 style="font-size:14px; font-weight:800; margin:18px 0 6px;">2. Investments &amp; Savings (Post Office &amp; Others)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th class="text-center">Type</th>
+                <th class="text-right">Monthly Amount</th>
+                <th>Start Date</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="report-inv-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3 style="font-size:14px; font-weight:800; margin:18px 0 6px;">3. Monthly Salary Split (Budget Categories)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th class="text-center">Source</th>
+                <th class="text-right">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="report-cat-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: ADD / EDIT EMI ==================== -->
+  <div class="modal-backdrop" id="emi-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="emi-modal-title">Add New Loan / EMI</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-emi-modal">✕</button>
+      </div>
+      <form id="emi-form">
+        <div class="modal-body">
+          <input type="hidden" id="emi-id-input" />
+          <div>
+            <label class="field-label" for="emi-name-input">Loan / EMI Name</label>
+            <input type="text" id="emi-name-input" required placeholder="e.g., Bike Loan, Committee" />
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="emi-amount-input">Monthly EMI (₹)</label>
+              <input type="number" id="emi-amount-input" required min="1" step="1" placeholder="2000" />
+            </div>
+            <div>
+              <label class="field-label" for="emi-pending-input">Pending EMIs</label>
+              <input type="number" id="emi-pending-input" required min="0" step="1" placeholder="6" />
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="emi-notes-input">Notes (Optional)</label>
+            <input type="text" id="emi-notes-input" placeholder="e.g., Auto-debit date, bank name" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="btn-cancel-emi-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Loan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT INVESTMENT ==================== -->
+  <div class="modal-backdrop" id="inv-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="inv-modal-title">Add New Investment</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-inv-modal">✕</button>
+      </div>
+      <form id="inv-form">
+        <div class="modal-body">
+          <input type="hidden" id="inv-id-input" />
+          <div>
+            <label class="field-label" for="inv-name-input">Investment Name</label>
+            <input type="text" id="inv-name-input" required placeholder="e.g., Post Office, SIP, LIC" />
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="inv-type-input">Type</label>
+              <select id="inv-type-input">
+                <option value="Post Office">Post Office</option>
+                <option value="RD">RD</option>
+                <option value="FD">FD</option>
+                <option value="SIP">SIP</option>
+                <option value="Mutual Fund">Mutual Fund</option>
+                <option value="LIC">LIC</option>
+                <option value="Gold">Gold</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="inv-amount-input">Monthly Amount (₹)</label>
+              <input type="number" id="inv-amount-input" required min="1" step="1" placeholder="5000" />
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="inv-date-input">Start Date</label>
+            <input type="date" id="inv-date-input" />
+          </div>
+          <div>
+            <label class="field-label" for="inv-notes-input">Notes (Optional)</label>
+            <input type="text" id="inv-notes-input" placeholder="e.g., Account no., nominee" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="btn-cancel-inv-modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Save Investment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const STORAGE_KEY = "salary_emi_manager_v2";
+      const MONTH_NAMES = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      // Base month set to December 2026
+      const BASE_YEAR = 2026;
+      const BASE_MONTH_INDEX = 11; // 0-indexed: 11 = December
+
+      function getTodayISO() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function createDefaultData() {
+        return {
+          salary: 40000,
+          emis: [
+            { id: "emi_1", name: "Committee", amount: 2000, pending: 2, notes: "Monthly committee installment" },
+            { id: "emi_2", name: "AC Loan", amount: 3024, pending: 7, notes: "AC finance EMI" },
+            { id: "emi_3", name: "Personal Loan", amount: 2887, pending: 13, notes: "Personal bank loan" }
+          ],
+          investments: [
+            {
+              id: "inv_1",
+              name: "Post Office",
+              type: "Post Office",
+              amount: 5000,
+              startDate: "2026-01-01",
+              notes: "Monthly Post Office Deposit"
+            }
+          ],
+          categories: [
+            { id: "cat_ration", name: "घर का सामान/राशन", amount: 7000, sync: null },
+            { id: "cat_milk", name: "दूध (Milk)", amount: 0, sync: "milk" },
+            { id: "cat_mobile", name: "Mobile + Wi-Fi", amount: 800, sync: null },
+            { id: "cat_bill", name: "बिजली का बिल", amount: 1500, sync: null },
+            { id: "cat_bike", name: "Bike/Petrol", amount: 2000, sync: null },
+            { id: "cat_family", name: "बच्चे/Family की जरूरत", amount: 3500, sync: null },
+            { id: "cat_health", name: "Medicine/Healthcare", amount: 1200, sync: null },
+            { id: "cat_personal", name: "Personal", amount: 1500, sync: null },
+            { id: "cat_emi", name: "EMI/Loan", amount: 0, sync: "emi" },
+            { id: "cat_inv", name: "Savings/Investment", amount: 0, sync: "investment" },
+            { id: "cat_sos", name: "SOS Emergency Fund", amount: 2000, sync: null }
+          ],
+          milk: {
+            rate: 65,
+            entries: [
+              { id: "m_1", date: getTodayISO(), qty: 1.5 }
+            ]
+          }
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultData();
+          const parsed = JSON.parse(raw);
+          const defaults = createDefaultData();
+          if (!parsed || typeof parsed !== "object") return defaults;
+
+          const state = {
+            salary: Number(parsed.salary) >= 0 ? Number(parsed.salary) : defaults.salary,
+            emis: Array.isArray(parsed.emis) && parsed.emis.length > 0 ? parsed.emis : defaults.emis,
+            investments: Array.isArray(parsed.investments) && parsed.investments.length > 0 ? parsed.investments : defaults.investments,
+            categories: Array.isArray(parsed.categories) && parsed.categories.length > 0 ? parsed.categories : defaults.categories,
+            milk: parsed.milk && typeof parsed.milk === "object"
+              ? {
+                  rate: Number(parsed.milk.rate) > 0 ? Number(parsed.milk.rate) : 65,
+                  entries: Array.isArray(parsed.milk.entries) ? parsed.milk.entries : []
+                }
+              : defaults.milk
+          };
+          return state;
+        } catch (err) {
+          console.error("Error reading localStorage, using defaults:", err);
+          return createDefaultData();
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error("Failed to save state:", err);
+        }
+      }
+
+      function formatINR(num) {
+        const val = Math.round(Number(num) || 0);
+        return "₹" + val.toLocaleString("en-IN");
+      }
+
+      function escapeHTML(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getClosingMonth(pending) {
+        const p = Number(pending) || 0;
+        if (p <= 0) return "Closed ✓";
+        const target = new Date(BASE_YEAR, BASE_MONTH_INDEX + p - 1, 1);
+        return `${MONTH_NAMES[target.getMonth()]} ${target.getFullYear()}`;
+      }
+
+      function showToast(message, type) {
+        const container = document.getElementById("toast-container");
+        const el = document.createElement("div");
+        el.className = "toast " + (type || "success");
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.remove();
+        }, 2500);
+      }
+
+      // Totals
+      function getTotalMonthlyEmi() {
+        return state.emis.reduce((sum, e) => sum + ((Number(e.pending) > 0) ? (Number(e.amount) || 0) : 0), 0);
+      }
+
+      function getTotalEmiBalance() {
+        return state.emis.reduce((sum, e) => sum + ((Number(e.amount) || 0) * Math.max(0, Number(e.pending) || 0)), 0);
+      }
+
+      function getActiveEmiCount() {
+        return state.emis.filter(e => Number(e.pending) > 0).length;
+      }
+
+      function getTotalMonthlyInv() {
+        return state.investments.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+      }
+
+      function getMilkTotals() {
+        const rate = Number(state.milk.rate) || 0;
+        const totalLitres = state.milk.entries.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+        const totalCost = Math.round(totalLitres * rate);
+        return {
+          totalLitres: Math.round(totalLitres * 100) / 100,
+          totalCost,
+          rate
+        };
+      }
+
+      // Tab Switching
+      function switchTab(tabName) {
+        document.querySelectorAll(".tab-view").forEach(sec => sec.classList.remove("active"));
+        document.querySelectorAll(".nav-btn").forEach(btn => btn.classList.remove("active"));
+
+        const targetView = document.getElementById("view-" + tabName);
+        if (targetView) targetView.classList.add("active");
+
+        const targetBtn = document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
+        if (targetBtn) targetBtn.classList.add("active");
+
+        if (tabName === "report") renderReport();
+      }
+
+      // Render Dashboard
+      function renderDashboard() {
+        const salaryInput = document.getElementById("salary-input");
+        if (document.activeElement !== salaryInput) {
+          salaryInput.value = state.salary;
+        }
+
+        const emiTotal = getTotalMonthlyEmi();
+        const invTotal = getTotalMonthlyInv();
+        const milk = getMilkTotals();
+        const activeEmis = getActiveEmiCount();
+
+        document.getElementById("nav-emi-count").textContent = activeEmis;
+        document.getElementById("nav-inv-count").textContent = state.investments.length;
+
+        const grid = document.getElementById("categories-grid");
+        grid.innerHTML = "";
+
+        let totalAllocated = 0;
+
+        state.categories.forEach(cat => {
+          let displayAmount = Number(cat.amount) || 0;
+          let extraClass = "";
+          let pillClass = "pill-edit";
+          let pillText = "Editable";
+          let isSynced = false;
+
+          if (cat.sync === "emi") {
+            displayAmount = emiTotal;
+            extraClass = "synced-emi";
+            pillClass = "pill-emi";
+            pillText = "Auto from EMI Tab";
+            isSynced = true;
+          } else if (cat.sync === "investment") {
+            displayAmount = invTotal;
+            extraClass = "synced-inv";
+            pillClass = "pill-inv";
+            pillText = "Auto from Investments";
+            isSynced = true;
+          } else if (cat.sync === "milk") {
+            displayAmount = milk.totalCost;
+            extraClass = "synced";
+            pillClass = "pill-milk";
+            pillText = "Auto from Milk Tracker";
+            isSynced = true;
+          }
+
+          totalAllocated += displayAmount;
+
+          const card = document.createElement("div");
+          card.className = "category-item " + extraClass;
+
+          const bottomRight = isSynced
+            ? `<button type="button" class="btn btn-sm" data-goto="${cat.sync === 'emi' ? 'emi' : (cat.sync === 'investment' ? 'investment' : 'milk')}">Manage →</button>`
+            : `<input type="number" class="cat-edit-input" min="0" step="100" value="${displayAmount}" data-cat-id="${cat.id}" />`;
+
+          card.innerHTML = `
+            <div class="cat-top">
+              <div>
+                <div class="cat-name">${escapeHTML(cat.name)}</div>
+                <span class="pill ${pillClass}">${pillText}</span>
+              </div>
+            </div>
+            <div class="cat-bottom">
+              <div class="cat-amount">${formatINR(displayAmount)}</div>
+              ${bottomRight}
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+
+        // Attach edit listeners for flexible categories
+        grid.querySelectorAll(".cat-edit-input").forEach(input => {
+          input.addEventListener("change", function () {
+            const id = this.getAttribute("data-cat-id");
+            const cat = state.categories.find(c => c.id === id);
+            if (cat) {
+              cat.amount = Math.max(0, Number(this.value) || 0);
+              saveState();
+              renderAll();
+              showToast(`${cat.name} updated!`);
+            }
+          });
+        });
+
+        // Attach manage button navigation
+        grid.querySelectorAll("[data-goto]").forEach(btn => {
+          btn.addEventListener("click", function () {
+            switchTab(this.getAttribute("data-goto"));
+          });
+        });
+
+        const remaining = (Number(state.salary) || 0) - totalAllocated;
+        document.getElementById("stat-salary").textContent = formatINR(state.salary);
+        document.getElementById("stat-emi").textContent = formatINR(emiTotal);
+        document.getElementById("stat-emi-sub").textContent = `${activeEmis} active loans →`;
+        document.getElementById("stat-inv").textContent = formatINR(invTotal);
+        document.getElementById("stat-inv-sub").textContent = `${state.investments.length} active plans →`;
+        document.getElementById("stat-balance").textContent = formatINR(remaining);
+        document.getElementById("stat-allocated-sub").textContent = `Total Allocated: ${formatINR(totalAllocated)}`;
+        document.getElementById("dashboard-allocated-badge").textContent = `Total Allocated: ${formatINR(totalAllocated)}`;
+
+        const balanceCard = document.getElementById("stat-balance-card");
+        balanceCard.className = "stat-card " + (remaining < 0 ? "danger" : "success");
+      }
+
+      // Render EMIs
+      function renderEmis() {
+        const container = document.getElementById("emi-cards-container");
+        container.innerHTML = "";
+
+        document.getElementById("emi-sum-monthly").textContent = formatINR(getTotalMonthlyEmi());
+        document.getElementById("emi-sum-balance").textContent = formatINR(getTotalEmiBalance());
+        document.getElementById("emi-sum-count").textContent = getActiveEmiCount();
+
+        if (state.emis.length === 0) {
+          container.innerHTML = `<div class="empty-state">Koi loan/EMI add nahi hai. Upar "+ Add New Loan" button par click karein.</div>`;
+          return;
+        }
+
+        state.emis.forEach(emi => {
+          const pending = Math.max(0, Number(emi.pending) || 0);
+          const amount = Number(emi.amount) || 0;
+          const balance = amount * pending;
+          const closing = getClosingMonth(pending);
+          const isClosed = pending === 0;
+
+          const card = document.createElement("div");
+          card.className = "item-card" + (isClosed ? " closed" : "");
+          card.innerHTML = `
+            <div class="item-card-top">
+              <div>
+                <div class="item-card-title">${escapeHTML(emi.name)}</div>
+                <div class="item-card-meta">${emi.notes ? escapeHTML(emi.notes) : (isClosed ? "Loan Closed" : "Active Loan")}</div>
+              </div>
+              <div class="item-card-amount">
+                <div class="big">${formatINR(amount)}</div>
+                <div style="font-size:11px; color:var(--text-muted);">per month</div>
+              </div>
+            </div>
+            <div class="item-metrics">
+              <div>
+                <span>Pending EMIs</span>
+                <strong>${pending}</strong>
+              </div>
+              <div>
+                <span>Balance Left</span>
+                <strong>${formatINR(balance)}</strong>
+              </div>
+              <div>
+                <span>Closing Month</span>
+                <strong>${closing}</strong>
+              </div>
+            </div>
+            <div class="item-actions">
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-sm" data-emi-edit="${emi.id}">✎ Edit</button>
+                <button type="button" class="btn btn-sm btn-danger" data-emi-del="${emi.id}">🗑 Delete</button>
+              </div>
+              ${!isClosed ? `<button type="button" class="btn btn-sm btn-success" data-emi-pay="${emi.id}">✓ Pay 1 EMI</button>` : `<span class="pill pill-inv">Completed</span>`}
+            </div>
+          `;
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll("[data-emi-pay]").forEach(btn => {
+          btn.addEventListener("click", function () {
+            const id = this.getAttribute("data-emi-pay");
+            const emi = state.emis.find(e => e.id === id);
+            if (emi && Number(emi.pending) > 0) {
+              emi.pending = Number(emi.pending) - 1;
+              saveState();
+              renderAll();
+              showToast(`${emi.name}: 1 EMI paid! Pending: ${emi.pending}`);
+            }
+          });
+        });
+
+        container.querySelectorAll("[data-emi-edit]").forEach(btn => {
+          btn.addEventListener("click", function () {
+            openEmiModal(this.getAttribute("data-emi-edit"));
+          });
+        });
+
+        container.querySelectorAll("[data-emi-del]").forEach(btn => {
+          btn.addEventListener("click", function () {
+            const id = this.getAttribute("data-emi-del");
+            state.emis = state.emis.filter(e => e.id !== id);
+            saveState();
+            renderAll();
+            showToast("Loan deleted.", "danger");
+          });
+        });
+      }
+
+      // EMI Modal
+      function openEmiModal(id) {
+        document.getElementById("emi-form").reset();
+        document.getElementById("emi-id-input").value = id || "";
+        if (id) {
+          const emi = state.emis.find(e => e.id === id);
+          if (emi) {
+            document.getElementById("emi-modal-title").textContent = "Edit Loan / EMI";
+            document.getElementById("emi-name-input").value = emi.name;
+            document.getElementById("emi-amount-input").value = emi.amount;
+            document.getElementById("emi-pending-input").value = emi.pending;
+            document.getElementById("emi-notes-input").value = emi.notes || "";
+          }
+        } else {
+          document.getElementById("emi-modal-title").textContent = "Add New Loan / EMI";
+        }
+        document.getElementById("emi-modal").classList.add("open");
+      }
+
+      function closeEmiModal() {
+        document.getElementById("emi-modal").classList.remove("open");
+      }
+
+      // Render Investments
+      function renderInvestments() {
+        const container = document.getElementById("inv-cards-container");
+        container.innerHTML = "";
+
+        document.getElementById("inv-sum-monthly").textContent = formatINR(getTotalMonthlyInv());
+        document.getElementById("inv-sum-count").textContent = state.investments.length;
+
+        if (state.investments.length === 0) {
+          container.innerHTML = `<div class="empty-state">Koi investment add nahi hai. Upar "+ Add Investment" button par click karein.</div>`;
+          return;
+        }
+
+        state.investments.forEach(inv => {
+          const card = document.createElement("div");
+          card.className = "item-card";
+          card.innerHTML = `
+            <div class="item-card-top">
+              <div>
+                <div class="item-card-title">${escapeHTML(inv.name)}</div>
+                <div class="item-card-meta">
+                  <span class="pill pill-inv" style="margin-top:0;">${escapeHTML(inv.type || "Investment")}</span>
+                  ${inv.startDate ? ` • Start: ${escapeHTML(inv.startDate)}` : ""}
+                </div>
+                ${inv.notes ? `<div class="item-card-meta" style="margin-top:4px;">${escapeHTML(inv.notes)}</div>` : ""}
+              </div>
+              <div class="item-card-amount">
+                <div class="big green">${formatINR(inv.amount)}</div>
+                <div style="font-size:11px; color:var(--text-muted);">per month</div>
+              </div>
+            </div>
+            <div class="item-actions" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-sm" data-inv-edit="${inv.id}">✎ Edit</button>
+              <button type="button" class="btn btn-sm btn-danger" data-inv-del="${inv.id}">🗑 Delete</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll("[data-inv-edit]").forEach(btn => {
+          btn.addEventListener("click", function () {
+            openInvModal(this.getAttribute("data-inv-edit"));
+          });
+        });
+
+        container.querySelectorAll("[data-inv-del]").forEach(btn => {
+          btn.addEventListener("click", function () {
+            const id = this.getAttribute("data-inv-del");
+            state.investments = state.investments.filter(i => i.id !== id);
+            saveState();
+            renderAll();
+            showToast("Investment deleted.", "danger");
+          });
+        });
+      }
+
+      // Investment Modal
+      function openInvModal(id) {
+        document.getElementById("inv-form").reset();
+        document.getElementById("inv-id-input").value = id || "";
+        if (id) {
+          const inv = state.investments.find(i => i.id === id);
+          if (inv) {
+            document.getElementById("inv-modal-title").textContent = "Edit Investment";
+            document.getElementById("inv-name-input").value = inv.name;
+            document.getElementById("inv-type-input").value = inv.type || "Other";
+            document.getElementById("inv-amount-input").value = inv.amount;
+            document.getElementById("inv-date-input").value = inv.startDate || "";
+            document.getElementById("inv-notes-input").value = inv.notes || "";
+          }
+        } else {
+          document.getElementById("inv-modal-title").textContent = "Add New Investment";
+          document.getElementById("inv-date-input").value = getTodayISO();
+        }
+        document.getElementById("inv-modal").classList.add("open");
+      }
+
+      function closeInvModal() {
+        document.getElementById("inv-modal").classList.remove("open");
+      }
+
+      // Render Milk Tracker
+      function renderMilk() {
+        const totals = getMilkTotals();
+        document.getElementById("milk-rate-input").value = totals.rate;
+        document.getElementById("milk-sum-cost").textContent = formatINR(totals.totalCost);
+        document.getElementById("milk-sum-litres").textContent = `${totals.totalLitres} L`;
+        document.getElementById("milk-sum-entries").textContent = `${state.milk.entries.length} entries recorded`;
+
+        const tbody = document.getElementById("milk-log-tbody");
+        tbody.innerHTML = "";
+
+        if (state.milk.entries.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="text-center" style="color:var(--text-muted); padding:20px;">Koi milk entry nahi hai. Upar se entry add karein.</td></tr>`;
+          return;
+        }
+
+        const sorted = [...state.milk.entries].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        sorted.forEach(entry => {
+          const cost = Math.round((Number(entry.qty) || 0) * totals.rate);
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${escapeHTML(entry.date)}</td>
+            <td class="text-center"><strong>${entry.qty} L</strong></td>
+            <td class="text-right">₹${totals.rate}/L</td>
+            <td class="text-right"><strong>${formatINR(cost)}</strong></td>
+            <td class="text-right"><button type="button" class="btn btn-sm btn-danger" data-milk-del="${entry.id}">Delete</button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll("[data-milk-del]").forEach(btn => {
+          btn.addEventListener("click", function () {
+            const id = this.getAttribute("data-milk-del");
+            state.milk.entries = state.milk.entries.filter(m => m.id !== id);
+            saveState();
+            renderAll();
+            showToast("Milk entry deleted.", "danger");
+          });
+        });
+      }
+
+      // Render Summary / Print Report
+      function renderReport() {
+        const emiTotal = getTotalMonthlyEmi();
+        const invTotal = getTotalMonthlyInv();
+        const milk = getMilkTotals();
+
+        let totalAllocated = 0;
+        const catTbody = document.getElementById("report-cat-tbody");
+        catTbody.innerHTML = "";
+        state.categories.forEach(cat => {
+          let amt = Number(cat.amount) || 0;
+          let src = "Manual";
+          if (cat.sync === "emi") { amt = emiTotal; src = "EMI Tab"; }
+          else if (cat.sync === "investment") { amt = invTotal; src = "Investments Tab"; }
+          else if (cat.sync === "milk") { amt = milk.totalCost; src = "Milk Tracker"; }
+          totalAllocated += amt;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${escapeHTML(cat.name)}</td>
+            <td class="text-center">${src}</td>
+            <td class="text-right"><strong>${formatINR(amt)}</strong></td>
+          `;
+          catTbody.appendChild(tr);
+        });
+
+        const emiTbody = document.getElementById("report-emi-tbody");
+        emiTbody.innerHTML = "";
+        state.emis.forEach(e => {
+          const pending = Math.max(0, Number(e.pending) || 0);
+          const bal = (Number(e.amount) || 0) * pending;
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${escapeHTML(e.name)}</strong></td>
+            <td class="text-right">${formatINR(e.amount)}</td>
+            <td class="text-center">${pending}</td>
+            <td class="text-right">${formatINR(bal)}</td>
+            <td class="text-right">${getClosingMonth(pending)}</td>
+          `;
+          emiTbody.appendChild(tr);
+        });
+
+        const invTbody = document.getElementById("report-inv-tbody");
+        invTbody.innerHTML = "";
+        state.investments.forEach(i => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${escapeHTML(i.name)}</strong></td>
+            <td class="text-center">${escapeHTML(i.type || "Investment")}</td>
+            <td class="text-right">${formatINR(i.amount)}</td>
+            <td>${escapeHTML(i.startDate || "-")}</td>
+            <td>${escapeHTML(i.notes || "-")}</td>
+          `;
+          invTbody.appendChild(tr);
+        });
+
+        const remaining = (Number(state.salary) || 0) - totalAllocated;
+        document.getElementById("report-salary").textContent = formatINR(state.salary);
+        document.getElementById("report-allocated").textContent = formatINR(totalAllocated);
+        document.getElementById("report-balance").textContent = formatINR(remaining);
+        document.getElementById("report-milk-summary").textContent = `${milk.totalLitres} L (${formatINR(milk.totalCost)})`;
+      }
+
+      function renderAll() {
+        renderDashboard();
+        renderEmis();
+        renderInvestments();
+        renderMilk();
+        renderReport();
+      }
+
+      // ==================== EVENT BINDINGS ====================
+      // Navigation tabs
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+          switchTab(this.getAttribute("data-tab"));
+        });
+      });
+
+      // Stat card click shortcuts
+      document.querySelectorAll("[data-goto]").forEach(el => {
+        el.addEventListener("click", function () {
+          switchTab(this.getAttribute("data-goto"));
+        });
+      });
+
+      // Save Salary
+      document.getElementById("btn-save-salary").addEventListener("click", function () {
+        const val = Math.max(0, Number(document.getElementById("salary-input").value) || 0);
+        state.salary = val;
+        saveState();
+        renderAll();
+        showToast("Salary saved & updated!");
+      });
+
+      document.getElementById("salary-input").addEventListener("change", function () {
+        state.salary = Math.max(0, Number(this.value) || 0);
+        saveState();
+        renderAll();
+      });
+
+      // Reset Demo Data
+      document.getElementById("btn-reset-demo").addEventListener("click", function () {
+        state = createDefaultData();
+        saveState();
+        renderAll();
+        showToast("Default demo data restored!");
+      });
+
+      // EMI modal events
+      document.getElementById("btn-open-emi-modal").addEventListener("click", () => openEmiModal(null));
+      document.getElementById("btn-close-emi-modal").addEventListener("click", closeEmiModal);
+      document.getElementById("btn-cancel-emi-modal").addEventListener("click", closeEmiModal);
+      document.getElementById("emi-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const id = document.getElementById("emi-id-input").value;
+        const name = document.getElementById("emi-name-input").value.trim();
+        const amount = Math.max(0, Number(document.getElementById("emi-amount-input").value) || 0);
+        const pending = Math.max(0, Number(document.getElementById("emi-pending-input").value) || 0);
+        const notes = document.getElementById("emi-notes-input").value.trim();
+        if (!name || amount <= 0) return;
+
+        if (id) {
+          const item = state.emis.find(x => x.id === id);
+          if (item) {
+            item.name = name;
+            item.amount = amount;
+            item.pending = pending;
+            item.notes = notes;
+          }
+          showToast("Loan updated!");
+        } else {
+          state.emis.push({ id: "emi_" + Date.now(), name, amount, pending, notes });
+          showToast("New loan added!");
+        }
+        saveState();
+        closeEmiModal();
+        renderAll();
+      });
+
+      // Investment modal events
+      document.getElementById("btn-open-inv-modal").addEventListener("click", () => openInvModal(null));
+      document.getElementById("btn-close-inv-modal").addEventListener("click", closeInvModal);
+      document.getElementById("btn-cancel-inv-modal").addEventListener("click", closeInvModal);
+      document.getElementById("inv-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const id = document.getElementById("inv-id-input").value;
+        const name = document.getElementById("inv-name-input").value.trim();
+        const type = document.getElementById("inv-type-input").value;
+        const amount = Math.max(0, Number(document.getElementById("inv-amount-input").value) || 0);
+        const startDate = document.getElementById("inv-date-input").value;
+        const notes = document.getElementById("inv-notes-input").value.trim();
+        if (!name || amount <= 0) return;
+
+        if (id) {
+          const item = state.investments.find(x => x.id === id);
+          if (item) {
+            item.name = name;
+            item.type = type;
+            item.amount = amount;
+            item.startDate = startDate;
+            item.notes = notes;
+          }
+          showToast("Investment updated!");
+        } else {
+          state.investments.push({ id: "inv_" + Date.now(), name, type, amount, startDate, notes });
+          showToast("New investment added!");
+        }
+        saveState();
+        closeInvModal();
+        renderAll();
+      });
+
+      // Milk Tracker events
+      document.getElementById("milk-date-input").value = getTodayISO();
+      document.getElementById("milk-rate-input").addEventListener("change", function () {
+        state.milk.rate = Math.max(1, Number(this.value) || 65);
+        saveState();
+        renderAll();
+        showToast("Milk rate updated!");
+      });
+
+      document.getElementById("btn-add-milk").addEventListener("click", function () {
+        const date = document.getElementById("milk-date-input").value || getTodayISO();
+        const qty = Math.max(0.25, Number(document.getElementById("milk-qty-input").value) || 1);
+        state.milk.entries.push({ id: "m_" + Date.now(), date, qty });
+        saveState();
+        renderAll();
+        showToast(`Added ${qty}L milk for ${date}!`);
+      });
+
+      document.querySelectorAll("[data-quick-milk]").forEach(btn => {
+        btn.addEventListener("click", function () {
+          const qty = Number(this.getAttribute("data-quick-milk")) || 1;
+          state.milk.entries.push({ id: "m_" + Date.now(), date: getTodayISO(), qty });
+          saveState();
+          renderAll();
+          showToast(`Quick added ${qty}L milk for today!`);
+        });
+      });
+
+      document.getElementById("btn-clear-milk").addEventListener("click", function () {
+        state.milk.entries = [];
+        saveState();
+        renderAll();
+        showToast("All milk entries cleared.", "danger");
+      });
+
+      // Print Report
+      document.getElementById("btn-print-report").addEventListener("click", function () {
+        renderReport();
+        window.print();
+      });
+
+      // Close modals on backdrop click
+      document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+        backdrop.addEventListener("click", function (e) {
+          if (e.target === backdrop) backdrop.classList.remove("open");
+        });
+      });
+
+      // Initial render
+      renderAll();
+    });
+  </script>
+</body>
+</html>
